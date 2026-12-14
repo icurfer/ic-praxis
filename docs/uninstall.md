@@ -47,6 +47,9 @@ git rm scripts/praxis-review.sh          # it only inspects .claude/ + .agents/
 
 Then clean up what still points at them:
 
+- If you installed the multi-session module, remove `.codex/agents/praxis_worker.toml`,
+  the Praxis entry from `.codex/hooks.json`, and `scripts/praxis-codex-pre-push.mjs`.
+  Preserve unrelated Codex agents and hooks.
 - `CLAUDE.md` — the **Memory** section and the `.claude/...` entries in the
   routing list. If you keep `AGENTS.md`, fix its Memory section too.
 - Anything inside the `<!-- praxis:shared:begin/end -->` block must be edited in

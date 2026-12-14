@@ -93,6 +93,16 @@ The mechanically-checkable rules above are enforced at commit time by
 `.githooks/pre-commit` → `scripts/check-conventions.sh`. Enable once per clone:
 `bash scripts/install-hooks.sh`. Bypass (emergency): `git commit --no-verify`.
 When a retro produces a new checkable rule, add a gate to that script.
+<!-- OPTIONAL — keep this section in both entrypoints only with the multi-session module. -->
+## Multi-session rule
+
+Give each writing worker an isolated Git worktree, explicit paths, and checks.
+Workers report changed paths, check results, and any shared changes needed.
+The main session owns shared rules, plans, changelog, shared version files,
+integration and publication. Stage explicit paths. Use Claude Code's `worker`
+or Codex's `praxis_worker` when the corresponding project agent is available.
+<!-- /multi-session module -->
+
 <!-- praxis:shared:end -->
 
 ## Commit attribution
@@ -124,7 +134,6 @@ The commit gate (`.githooks/pre-commit` → `scripts/check-conventions.sh`) is a
 git hook — it fires no matter which agent (or human) makes the commit.
 Codex discovers the native adapters in `.agents/skills/`; each adapter routes to
 the matching canonical procedure under `.claude/commands/` or
-`.claude/skills/`, so the workflow has one maintained source. Claude-native
-hooks and sub-agents (`.claude/settings.json`, `.claude/agents/`) do not
-auto-load in Codex; only use them as plain reference material unless an
-equivalent Codex adapter is installed.
+`.claude/skills/`, so the workflow has one maintained source. The opt-in
+multi-session module provides a Codex worker in `.codex/agents/` and an advisory
+hook in `.codex/hooks.json`. Review new hooks with `/hooks`.

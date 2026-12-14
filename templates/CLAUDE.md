@@ -96,6 +96,16 @@ The mechanically-checkable rules above are enforced at commit time by
 `.githooks/pre-commit` → `scripts/check-conventions.sh`. Enable once per clone:
 `bash scripts/install-hooks.sh`. Bypass (emergency): `git commit --no-verify`.
 When a retro produces a new checkable rule, add a gate to that script.
+<!-- OPTIONAL — keep this section in both entrypoints only with the multi-session module. -->
+## Multi-session rule
+
+Give each writing worker an isolated Git worktree, explicit paths, and checks.
+Workers report changed paths, check results, and any shared changes needed.
+The main session owns shared rules, plans, changelog, shared version files,
+integration and publication. Stage explicit paths. Use Claude Code's `worker`
+or Codex's `praxis_worker` when the corresponding project agent is available.
+<!-- /multi-session module -->
+
 <!-- praxis:shared:end -->
 
 ## Routing a new rule (which layer?)
@@ -105,31 +115,12 @@ mechanical and the more often it must fire, the harder the layer:
 - **must fire during the agent's tool use** (block/modify/react) → a Claude Code
   hook in `.claude/settings.json` (PreToolUse/PostToolUse)
 - **a bounded sub-task another agent should own in isolation** → a sub-agent in
-  `.claude/agents/` (multi-session module — see below)
+  `.claude/agents/` or `.codex/agents/` (multi-session module)
 - **repeatable multi-step procedure** → a skill in `.claude/skills/` (the
   `SKILL.md` documents it; any runnable helper it calls lives in `scripts/`)
 - **durable fact to recall when relevant** → `.claude/memory/`
 - **always-on judgment rule** → a "Do NOT"/work-order line in this file
 Don't put a narrow rule in an always-loaded layer — it taxes every unrelated session.
-
-<!-- OPTIONAL — keep this section ONLY if this repo is run with several parallel
-     sessions (a hub coordinating multiple sub-units). Delete it otherwise — an
-     inapplicable rule taxes every session; /praxis-init asks and prunes it.
-     Installed by: install.sh --multi-session (adds .claude/agents/worker.md +
-     .claude/settings.json). Section ends at the /multi-session marker. -->
-## Multi-session rule (hub + parallel sessions)
-Independent CLI sessions share ONE working tree, so two of them editing the hub
-(`docs/`, this file, `CHANGELOG`, shared config) end in a **silent last-write-wins**
-overwrite — git never sees a conflict. Therefore:
-- Prefer **one main session + sub-agents** over several independent sessions —
-  a sub-agent's final message returns to the main session = a real handoff channel.
-- A **sub-agent edits only its own sub-unit** (code + that unit's version file).
-  **Only the main session writes the hub** (`docs/`, this file, `CHANGELOG`).
-- **One sub-unit = one session.** Never `git add -A` / `git commit -a` on the hub.
-- If you truly must edit in parallel, use `isolation: worktree` — **not lock files**
-  (a lock only hides the symptom; the root cause is the shared tree, so isolate).
-<!-- /multi-session module -->
-
 
 ## Memory (team knowledge, read on demand)
 `.claude/memory/` is the team's shared, git-versioned knowledge — one fact per

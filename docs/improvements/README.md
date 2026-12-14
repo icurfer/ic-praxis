@@ -74,7 +74,7 @@ the rule that a shipped script never writes outside the target repo.
 | # | Gap | Resolution in v0.2.0 |
 |---|---|---|
 | P0 | No multi-session coordination (silent hub overwrites) | **multi-session module**: `CLAUDE.md` multi-session rule + main-session-only hub writes |
-| P1 | `.claude/settings.json` + `.claude/agents/` axes had no scaffold | `templates/optional/multi-session/` ships `worker.md` + `settings.json`; `praxis-review.sh` now counts skills/agents (locale-robust) |
+| P1 | Parallel sessions needed an agent role and a push reminder | `templates/optional/multi-session/` ships Claude Code and Codex workers and advisory hooks. The main session assigns isolated worktrees and owns integration and publication. |
 
 ## [`applied/from-self-review.md`](applied/from-self-review.md) — the gate engine audited against itself (v0.3.0)
 

@@ -27,9 +27,8 @@
 #   --force            overwrite existing files (default: never overwrite)
 #   --no-version       don't seed a root 'version' file (per-area version repos)
 #   --no-docs          don't scaffold docs/ (project already has a doc system)
-#   --multi-session    also install the multi-session module
-#                      (.claude/agents/worker.md + .claude/settings.json reminder)
-#                      — only for a hub repo run with several parallel sessions.
+#   --multi-session    install scoped workers and pre-push reminders for
+#                      Claude Code and Codex in projects with parallel sessions.
 #
 # Idempotent: never overwrites an existing file unless you pass --force.
 #
@@ -113,7 +112,7 @@ while IFS= read -r -d '' f; do
   cp "$f" "$dest"; echo "  add: $rel"; copied=$((copied+1)); COPIED_FILES+=("$dest")
 done < <(find "$SRC" -type f -not -path "$SRC/optional/*" -print0)
 
-# Opt-in module: multi-session (hub + parallel sessions). (msa-fe P0/P1)
+# Opt-in module: multi-session workers and reminders. (msa-fe P0/P1)
 if [ "$MULTI_SESSION" -eq 1 ]; then
   MOD="$SRC/optional/multi-session"
   if [ -d "$MOD" ]; then

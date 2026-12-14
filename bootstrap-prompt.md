@@ -149,10 +149,12 @@ branch creation, commit, push or deployment. Keep local Bash gates usable withou
 
 Then apply ONLY the modules this repo's shape needs (skip the rest): **monorepo**
 (per-area version files), **deploy-manifest** (a gate syncing the version to a
-Helm/k8s image tag), and — only if this hub is run with several parallel sessions
-— **multi-session**: a `.claude/agents/worker.md` sub-agent that edits one
-sub-unit and never the hub, plus a `CLAUDE.md` rule that only the main session
-writes shared `docs/`. Don't add a module a simple repo doesn't need.
+Helm/k8s image tag), and **multi-session** for explicitly opted-in parallel work.
+Provide `.claude/agents/worker.md` and `.codex/agents/praxis_worker.toml` with
+scoped worktree and handoff instructions. The main session owns shared files,
+integration and publication. Add advisory pre-push reminders via
+`.claude/settings.json` and `.codex/hooks.json`. Preserve existing config and
+leave Codex hook trust to the user. Mirror the rule in both entrypoints.
 
 Finally, enable the hook and PROVE it: stage a deploy-code change without a
 version bump and show the commit is blocked, then revert. Summarize what you

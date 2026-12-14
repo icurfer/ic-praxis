@@ -104,18 +104,15 @@ existing workflows; if praxis CI already exists, explain that it remains active.
        Claude Code appends its trailer by itself — removing it needs their
        Claude Code setting, not a repo file.
 
-   - **multi-session?** Ask the user: *"Will this repo be run with several
-     parallel Claude sessions (a hub coordinating multiple sub-units)?"* This
-     can't be auto-detected. If the repo is **shared with a team**, say so in the
-     question: the module commits `.claude/settings.json`, which applies to every
-     teammate's sessions (its keys outrank their personal `~/.claude/settings.json`
-     and its hooks fire for them too). That is a team decision, not a convenience.
-     - **Yes** → keep the "Multi-session rule" section in `CLAUDE.md`, and create
-       `.claude/agents/worker.md` (a sub-agent that edits only ONE sub-unit, never
-       the hub, and returns a handoff summary) + a non-blocking `.claude/settings.json`
-       pre-push reminder. (Or tell the user to re-run `install.sh --multi-session`.)
-     - **No** → DELETE the "Multi-session rule" section from `CLAUDE.md` (it ships
-       wrapped in a "keep only if…" comment). Don't tax single-session projects.
+   - **multi-session?** Confirm whether the project uses parallel sessions.
+     Honor an explicit choice. On shared repos, discuss the repository-level
+     worker and hook settings with the team.
+     - **Yes** → install `--multi-session` and keep the shared multi-session
+       rule. Each writing worker receives a worktree and explicit paths. Use
+       Claude Code's `worker` or Codex's `praxis_worker`. If a hook file already
+       exists, preserve its active settings and review the new hook before merging.
+       Codex requires users to review its advisory hook via `/hooks`.
+     - **No** → remove the optional multi-session section from both entrypoints.
 
 3. **`CLAUDE.md` + `AGENTS.md`** — replace every `{{...}}`: project name, system
    map table, the real deploy-trigger file name(s), and 2-3 genuine "Do NOT"
@@ -163,7 +160,7 @@ existing workflows; if praxis CI already exists, explain that it remains active.
    CLAUDE.md (harder layer for more mechanical / more frequent rules):
    - checkable at commit → gate in `check-conventions.sh`
    - fire during tool use (block/modify/react) → `.claude/settings.json` hook
-   - bounded sub-task owned in isolation → `.claude/agents/` (multi-session only)
+   - bounded sub-task owned in isolation → `.claude/agents/` or `.codex/agents/` (multi-session)
    - repeatable procedure → `.claude/skills/` (the SKILL.md documents it; any
      runnable helper it calls goes in `scripts/`)
    - durable fact → `.claude/memory/`

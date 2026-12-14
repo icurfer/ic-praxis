@@ -1,0 +1,17 @@
+{
+  "description": "Remind the main session to review its changes before pushing.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/praxis-codex-pre-push.mjs\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

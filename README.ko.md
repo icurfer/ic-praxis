@@ -59,7 +59,7 @@ Codex를 오가며 써도 규칙이 갈라지지 않는다.
 | 커밋 게이트 + `docs/` 흐름 | portable (에이전트 무관) | portable |
 | 메모리 `.claude/memory/` | 매 세션 자동 로드 | 필요 시 읽기 — `AGENTS.md`가 `MEMORY.md` 인덱스로 라우팅 |
 | 스킬 | `.claude/skills/` — 네이티브 | `.agents/skills/` — 같은 정본 절차로 이어지는 네이티브 thin adapter |
-| 훅 / 서브에이전트 (`.claude/settings.json`, `.claude/agents/`) | 네이티브 | Codex도 네이티브 기능을 지원하지만 praxis adapter는 아직 제공하지 않음 |
+| 훅 / 서브에이전트 (다중 세션 모듈 선택 시) | `.claude/settings.json`, `.claude/agents/worker.md` | `.codex/hooks.json`, `.codex/agents/praxis_worker.toml` |
 
 에이전트를 하나만 쓴다면 안 쓰는 진입점을 지우면 된다 — 게이트는 두 파일이
 모두 있을 때만 동기화를 검사한다.
@@ -232,7 +232,7 @@ flowchart TD
     N["새 컨벤션 / 교훈"] --> Q1{"커밋 시점에<br/>검증 가능한가?"}
     Q1 -- 예 --> GATE["🔒 git pre-commit 게이트<br/>scripts/check-conventions.sh"]
     Q1 -- 아니오 --> Q2{"에이전트의 툴 사용 중에<br/>발동해야 하나? 차단/수정/반응"}
-    Q2 -- 예 --> HOOK["🪝 에이전트 훅<br/>Claude Code adapter 제공<br/>Codex praxis adapter 예정"]
+    Q2 -- 예 --> HOOK["🪝 에이전트 훅<br/>Claude Code와 Codex<br/>선택형 푸시 전 알림"]
     Q2 -- 아니오 --> Q3{"반복되는 다단계<br/>절차인가?"}
     Q3 -- 예 --> SKILL["🧩 스킬<br/>.claude/skills/ + .agents/skills/"]
     Q3 -- 아니오 --> Q4{"관련될 때 떠올릴<br/>지속적 사실인가?"}
@@ -246,7 +246,7 @@ flowchart TD
 | 자리 | 발동 시점 | 여기에 넣는 것 |
 |---|---|---|
 | **git 게이트** `check-conventions.sh` | 매 `git commit` — 어떤 에이전트든, 사람이든 | 기계로 검증되는 필수(version bump·시크릿·파일 형식·헌법 drift) |
-| **에이전트 훅** — Claude Code: `.claude/settings.json` *(Codex도 네이티브 훅을 지원하지만 praxis adapter는 아직 미제공)* | 매칭되는 툴 호출, 작업 도중 | 에이전트 행동을 차단/자동수정/반응(쓰기 시 포맷, 경로 차단) |
+| **에이전트 훅** — `.claude/settings.json` 또는 `.codex/hooks.json` | 지정한 도구 호출 시 | 에이전트 작업 중 검사나 알림 실행 |
 | **스킬** — Claude Code는 `.claude/skills/`, Codex는 `.agents/skills/` thin adapter | 매칭되는 작업, 필요 시 | 하나의 정본 workflow를 쓰는 반복 절차(init·review·verify) |
 | **메모리** `.claude/memory/` *(Claude Code는 자동 로드; Codex는 `AGENTS.md`가 인덱스로 라우팅)* | 관련성으로 소환 | 지속적 프로젝트 사실·피드백 |
 | **헌법 규칙** — `CLAUDE.md` + `AGENTS.md`의 `praxis:shared` 블록 | 매 세션 상시 로드 | 에이전트가 항상 지켜야 할 판단 컨벤션 |
@@ -291,14 +291,19 @@ ic-praxis는 한 레포의 형태에서 출발했지만, 모든 프로젝트가 
 | 모듈 | 켜는 때 | 추가되는 것 | 활성화 |
 |---|---|---|---|
 | **monorepo** | 배포 단위 >1 | 영역별 `AREA_CODE_RE`/`AREA_VFILE`, 루트 `version` 없음 | `/praxis-init` 감지 · `--no-version` |
-| **multi-session** | 여러 세션을 병렬로 굴리는 허브 | `.claude/agents/worker.md`(하위 단위 전용 워커) + `.claude/settings.json` push 전 리마인더 + CLAUDE.md 다중세션 규칙. ⚠️ 공용 저장소에서는 커밋된 `settings.json` 이 팀원 전원의 세션에 적용된다 — 팀 결정 사항 | `install.sh --multi-session` · `/praxis-init` 질문 |
+| **multi-session** | 병렬 세션을 쓰는 프로젝트 | Claude Code와 Codex의 범위 지정 작업자 및 푸시 전 알림 | `install.sh --multi-session` · `/praxis-init` 질문 |
 | **deploy-manifest** | k8s / Helm / compose | `DEPLOY_MANIFESTS` 동기 게이트(version ↔ 이미지 태그) | `/praxis-init` 감지 |
 
 **multi-session** 모듈이 존재하는 이유: 5축은 *단일* 세션을 잘 규율하지만, 하나의 작업
 트리를 공유하는 독립 세션들은 서로의 허브 편집을 조용히 덮어쓴다(git이 충돌을 못 본다).
-모듈의 답: 메인 세션 1개 + 각자 하위 단위 하나만 맡고 요약을 되돌려주는 서브에이전트 —
-그래서 공유 상태는 메인 세션이 단독으로 쓴다. 단일 세션 프로젝트는 꺼두면 된다. 켜두면
-세금만 문다.
+작업자마다 별도 Git worktree와 수정 경로를 지정한다. 메인 세션이 공유 파일, 변경 통합,
+푸시를 맡는다.
+
+Codex에서는 프로젝트의 `praxis_worker`를 지정해 맡길 worktree와 경로를 전달한다.
+푸시 전 알림을 쓰려면 Node.js 18 이상이 PATH에 있어야 하고, 신뢰된 프로젝트에서
+`/hooks`로 새 훅을 검토해야 한다. 재설치는 기존 파일을 보존한다.
+`.codex/hooks.json`이 이미 있으면 기존 설정과 새 훅을 검토해 병합한다.
+[Codex 서브에이전트](https://learn.chatgpt.com/docs/agent-configuration/subagents) · [Codex 훅](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
 
 ## 공용 저장소인가? 두 가지를 먼저 정한다
 

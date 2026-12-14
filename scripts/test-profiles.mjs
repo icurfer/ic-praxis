@@ -33,6 +33,35 @@ test('fresh install requires selection and never creates CI or task state implic
   assert.equal(JSON.parse(fs.readFileSync(f.config)).profile, null);
 });
 
+test('opt-in multi-session installs both agents and preserves existing hook settings', t => {
+  const f = fixture(t);
+  const codexHooks = path.join(f.root, '.codex/hooks.json');
+  const codexAgent = path.join(f.root, '.codex/agents/praxis_worker.toml');
+  const claudeAgent = path.join(f.root, '.claude/agents/worker.md');
+  for (const file of [codexHooks, codexAgent, claudeAgent]) assert.equal(fs.existsSync(file), false);
+
+  f.install('--multi-session');
+  assert.match(fs.readFileSync(codexAgent, 'utf8'), /name = "praxis_worker"/);
+  assert.equal(fs.existsSync(claudeAgent), true);
+  f.run('git', ['init', '-q']);
+  const hook = JSON.parse(fs.readFileSync(codexHooks, 'utf8')).hooks.PreToolUse[0];
+  assert.equal(hook.matcher, '^Bash$');
+  const runHook = input => {
+    const result = spawnSync('bash', ['-c', hook.hooks[0].command], { cwd: path.join(f.root, 'scripts'), input, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  };
+  const result = JSON.parse(runHook(JSON.stringify({ tool_input: { command: 'git status && git push origin main' } })));
+  assert.match(result.hookSpecificOutput.additionalContext, /main session owns publication/);
+  assert.equal(runHook(JSON.stringify({ tool_input: { command: 'git status' } })), '');
+  assert.equal(runHook('invalid JSON'), '');
+
+  const existingHooks = '{"description":"existing hooks","hooks":{}}\n';
+  fs.writeFileSync(codexHooks, existingHooks);
+  f.install('--multi-session');
+  assert.equal(fs.readFileSync(codexHooks, 'utf8'), existingHooks);
+});
+
 test('development runs existing tasks; reinstall preserves choice, checks and records', t => {
   const f = fixture(t);
   f.cli(['profile', 'select', 'development']);

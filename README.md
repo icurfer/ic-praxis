@@ -55,7 +55,7 @@ drift** — so switching between Claude Code and Codex never splits the rules.
 | Commit gate + `docs/` flow | portable (agent-independent) | portable |
 | Memory `.claude/memory/` | auto-loaded each session | read-on-demand — `AGENTS.md` routes to the `MEMORY.md` index |
 | Skills | `.claude/skills/` — native | `.agents/skills/` — native thin adapters to the same canonical procedures |
-| Hooks / sub-agents (`.claude/settings.json`, `.claude/agents/`) | native | Codex supports native equivalents, but praxis adapters are not shipped yet |
+| Hooks / subagents (opt-in multi-session module) | `.claude/settings.json` and `.claude/agents/worker.md` | `.codex/hooks.json` and `.codex/agents/praxis_worker.toml` |
 
 Only using one agent? Delete the entrypoint you don't use — the gate only
 checks sync when both files exist.
@@ -232,7 +232,7 @@ flowchart TD
     N["New convention / lesson"] --> Q1{"Checkable at<br/>commit time?"}
     Q1 -- yes --> GATE["🔒 git pre-commit gate<br/>scripts/check-conventions.sh"]
     Q1 -- no --> Q2{"Should fire during the agent's<br/>tool use? block / modify / react"}
-    Q2 -- yes --> HOOK["🪝 agent hook<br/>Claude Code adapter shipped<br/>Codex praxis adapter planned"]
+    Q2 -- yes --> HOOK["🪝 agent hook<br/>Claude Code and Codex<br/>opt-in pre-push reminders"]
     Q2 -- no --> Q3{"Repeatable multi-step<br/>procedure?"}
     Q3 -- yes --> SKILL["🧩 skill<br/>.claude/skills/ + .agents/skills/"]
     Q3 -- no --> Q4{"Durable fact to recall<br/>when relevant?"}
@@ -246,7 +246,7 @@ the agent-native file it lands in is just that layer's adapter.
 | Home | Fires when | Put here |
 |---|---|---|
 | **git gate** `check-conventions.sh` | every `git commit` — any agent, any human | mechanically checkable musts (version bump, secrets, file format, constitution drift) |
-| **agent hook** — Claude Code: `.claude/settings.json` *(Codex has native hooks; praxis adapter not shipped yet)* | a matching tool call, mid-work | block / auto-fix / react to an agent action (format-on-write, block a path) |
+| **agent hook** — `.claude/settings.json` or `.codex/hooks.json` | a matching tool call, mid-work | block / auto-fix / react to an agent action (format-on-write, block a path) |
 | **skill** — `.claude/skills/` for Claude Code, `.agents/skills/` thin adapters for Codex | a matching task, on demand | repeatable procedures (init, review, verify) with one canonical workflow |
 | **memory** `.claude/memory/` *(auto-loaded in Claude Code; `AGENTS.md` routes Codex to the index)* | recalled by relevance | durable project facts & feedback |
 | **constitution rule** — the `praxis:shared` block in `CLAUDE.md` + `AGENTS.md` | every session, always loaded | judgment conventions the agent must always keep |
@@ -295,15 +295,20 @@ confirms each with you, or set it explicitly with an installer flag:
 | Module | Turn on when | What it adds | Enable |
 |---|---|---|---|
 | **monorepo** | >1 deployable unit | per-area `AREA_CODE_RE`/`AREA_VFILE`, no root `version` | `/praxis-init` detects · `--no-version` |
-| **multi-session** | a hub run with several parallel sessions | `.claude/agents/worker.md` (sub-unit-only worker) + `.claude/settings.json` pre-push reminder + a CLAUDE.md multi-session rule. ⚠️ On a shared repo that committed `settings.json` applies to every teammate's sessions — a team decision | `install.sh --multi-session` · `/praxis-init` asks |
+| **multi-session** | a project run with parallel sessions | Scoped workers and pre-push reminders for Claude Code and Codex | `install.sh --multi-session` · `/praxis-init` asks |
 | **deploy-manifest** | k8s / Helm / compose | `DEPLOY_MANIFESTS` sync gate (version ↔ image tag) | `/praxis-init` detects |
 
 The **multi-session** module exists because the five axes discipline a *single*
 session well, but independent sessions sharing one working tree overwrite each
 other's hub edits silently (git sees no conflict). The module's answer: one main
-session + sub-agents that each own one sub-unit and hand a summary back — so the
-main session stays the single writer of shared state. Single-session projects
-should leave it off; it only taxes them.
+session coordinates workers and owns shared files, integration and publication.
+Give each writing worker an isolated Git worktree and explicit paths.
+
+In Codex, ask for the project agent `praxis_worker` and pass its worktree and
+paths. The optional pre-push reminder requires Node.js 18+ on the PATH and hook
+review (`/hooks`) in a trusted project. Reinstalling preserves existing files.
+If `.codex/hooks.json` already exists, review and merge the new hook explicitly.
+[Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents) · [Codex hooks](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
 
 ## Shared repo? Two things to decide
 
